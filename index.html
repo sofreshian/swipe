@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>카드 넘겨보기</title>
+<style>
+  :root { --primary:#0066FF; --label:#171719; --alt:#86878C; --bg:#F7F7F8; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  html, body { height:100%; background:var(--bg); color:var(--label);
+    font-family:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;
+    -webkit-tap-highlight-color:transparent; overflow:hidden; }
+  body { display:flex; flex-direction:column; height:100dvh; }
+  header { flex:none; display:flex; align-items:center; gap:12px; padding:14px 18px 10px;
+    padding-top:max(14px, env(safe-area-inset-top)); }
+  #title { flex:1; font-size:16px; font-weight:700; letter-spacing:-0.2px; line-height:1.35;
+    overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  #count { flex:none; font-size:13px; font-weight:600; color:var(--primary); background:#EBF3FF;
+    padding:5px 10px; border-radius:999px; font-variant-numeric:tabular-nums; }
+  #track { flex:1; min-height:0; display:flex; overflow-x:auto; overflow-y:hidden;
+    scroll-snap-type:x mandatory; scrollbar-width:none; overscroll-behavior-x:contain; }
+  #track::-webkit-scrollbar { display:none; }
+  .slide { flex:0 0 100%; min-width:0; height:100%; scroll-snap-align:center; scroll-snap-stop:always;
+    display:flex; align-items:center; justify-content:center; padding:4px 14px; }
+  .slide img { max-width:100%; max-height:100%; object-fit:contain; border-radius:16px;
+    box-shadow:0 2px 12px rgba(23,23,25,.08); background:#fff; user-select:none; -webkit-user-drag:none; }
+  footer { flex:none; display:flex; flex-direction:column; align-items:center; gap:8px;
+    padding:10px 0 14px; padding-bottom:max(14px, env(safe-area-inset-bottom)); }
+  #dots { display:flex; gap:6px; }
+  #dots i { width:6px; height:6px; border-radius:999px; background:#D7D7DA; transition:all .2s; }
+  #dots i.on { width:18px; background:var(--primary); }
+  #hint { font-size:12px; color:var(--alt); transition:opacity .4s; }
+  .nav { position:fixed; top:50%; transform:translateY(-50%); width:44px; height:44px; border:0;
+    border-radius:999px; background:rgba(255,255,255,.92); box-shadow:0 2px 8px rgba(0,0,0,.12);
+    font-size:20px; color:var(--label); cursor:pointer; display:none; }
+  #prev { left:12px; } #next { right:12px; }
+  @media (hover:hover) and (pointer:fine) { .nav { display:block; } }
+  #empty { margin:auto; text-align:center; color:var(--alt); font-size:14px; line-height:1.6; padding:24px; }
+</style>
+</head>
+<body>
+<header><div id="title"></div><div id="count"></div></header>
+<div id="track"></div>
+<footer><div id="dots"></div><div id="hint">옆으로 넘겨 보세요 →</div></footer>
+<button class="nav" id="prev" aria-label="이전">‹</button>
+<button class="nav" id="next" aria-label="다음">›</button>
+<script>
+(function () {
+  // 주소 # 뒤에 제목(t)과 카드 이미지 경로(i)가 들어 있어요. # 뒤는 서버로 보내지지 않아요.
+  var p = new URLSearchParams(location.hash.slice(1));
+  var title = p.get("t") || "";
+  var ids = (p.get("i") || "").split(",").filter(Boolean);
+  var ok = /^[A-Za-z0-9_\-\/.]+$/;
+  ids = ids.filter(function (s) { return ok.test(s) && s.indexOf("..") < 0; });
+  document.getElementById("title").textContent = title;
+  if (title) document.title = title;
+  var track = document.getElementById("track"), dots = document.getElementById("dots");
+  var count = document.getElementById("count"), hint = document.getElementById("hint");
+  if (!ids.length) {
+    track.innerHTML = '<div id="empty">보여줄 카드가 없어요.<br>카톡 메시지의 버튼으로 다시 열어 주세요.</div>';
+    return;
+  }
+  ids.forEach(function (id, k) {
+    var s = document.createElement("div"); s.className = "slide";
+    var img = document.createElement("img");
+    img.src = "https://k.kakaocdn.net/dn/" + id + (/\.(png|jpe?g|webp)$/i.test(id) ? "" : "/kakaolink40_original.png");
+    img.alt = (k + 1) + "번째 카드"; img.decoding = "async";
+    if (k > 1) img.loading = "lazy";
+    s.appendChild(img); track.appendChild(s);
+    dots.appendChild(document.createElement("i"));
+  });
+  var cur = -1;
+  function idx() { return Math.round(track.scrollLeft / track.clientWidth); }
+  function update() {
+    var k = Math.max(0, Math.min(ids.length - 1, idx()));
+    if (k === cur) return; cur = k;
+    count.textContent = (k + 1) + " / " + ids.length;
+    [].forEach.call(dots.children, function (d, j) { d.className = j === k ? "on" : ""; });
+    if (k > 0) hint.style.opacity = 0;
+    if (k === ids.length - 1) { hint.textContent = "마지막 카드예요 ✓"; hint.style.opacity = 1; }
+  }
+  function go(d) { track.scrollTo({ left: (idx() + d) * track.clientWidth, behavior: "smooth" }); }
+  track.addEventListener("scroll", update, { passive: true });
+  window.addEventListener("resize", function () { track.scrollLeft = cur * track.clientWidth; });
+  document.getElementById("prev").onclick = function () { go(-1); };
+  document.getElementById("next").onclick = function () { go(1); };
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "ArrowRight") go(1); if (e.key === "ArrowLeft") go(-1);
+  });
+  update();
+})();
+</script>
+</body>
+</html>
