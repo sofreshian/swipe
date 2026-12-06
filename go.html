@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1"><title>티끌쌤 링크 이동</title>
+<style>body{font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",sans-serif;background:#F7F7F8;color:#171719;text-align:center;padding:48px 20px}
+.h{font-size:13px;color:#86878C;word-break:break-all;margin:10px 0 22px}a.b{display:inline-block;background:#FFC83D;color:#171719;text-decoration:none;font-weight:700;padding:13px 22px;border-radius:14px}</style></head>
+<body><div id="m">이동 중…</div>
+<script>
+(function () {
+  // 카톡 메시지 링크는 카카오에 등록된 주소만 열려서, 여기를 거쳐 기사·공지로 넘어가요.
+  // 믿을 수 있는 곳(구글 뉴스, 정부·공공기관)은 바로 이동, 그 밖의 주소는 한 번 확인 후 이동 (아무 주소로나 자동 이동하지 않음).
+  var u = new URLSearchParams(location.hash.slice(1)).get("u") || "", m = document.getElementById("m"), x;
+  try { x = new URL(u); } catch (e) { m.textContent = "열 수 없는 주소예요."; return; }
+  if (!/^https?:$/.test(x.protocol)) { m.textContent = "열 수 없는 주소예요."; return; }
+  var h = x.hostname, ok = h === "news.google.com" || /\.go\.kr$/.test(h) || /\.or\.kr$/.test(h);
+  if (ok) { location.replace(x.href); return; }
+  m.innerHTML = '<b>이 기사로 이동할까요?</b><div class="h"></div><a class="b" rel="noreferrer noopener">이동하기</a>';
+  m.querySelector(".h").textContent = h; m.querySelector("a").href = x.href;
+})();
+</script></body></html>
